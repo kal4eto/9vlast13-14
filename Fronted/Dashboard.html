@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <h2>ЗдравенПът</h2>
+  <button onclick="goHero()">Назад</button>
+</nav>
+
+<h1>Dashboard</h1>
+
+<div class="stats">
+  <div class="card">
+    <h3>Калории</h3>
+    <p id="calories"></p>
+  </div>
+
+  <div class="card">
+    <h3>Изгорени</h3>
+    <p id="burned"></p>
+  </div>
+
+  <div class="card">
+    <h3>Навици</h3>
+    <p id="habits"></p>
+  </div>
+</div>
+
+<!-- 🍎 FOOD -->
+<div class="card">
+  <h3>Дневник на храната</h3>
+  <input id="foodInput" placeholder="храна">
+  <input id="calInput" placeholder="калории">
+  <button onclick="addFood()">Добави</button>
+  <ul id="foodList"></ul>
+</div>
+
+<!-- 🏃 EXERCISE -->
+<div class="card">
+  <h3>Тренировки</h3>
+  <input id="exInput" placeholder="тренировка">
+  <input id="minInput" placeholder="минути">
+  <button onclick="addExercise()">Добави</button>
+  <ul id="exList"></ul>
+</div>
+
+<!-- 💪 HABITS -->
+<div class="card">
+  <h3>Навици</h3>
+  <input id="habitInput" placeholder="навик">
+  <button onclick="addHabit()">Добави</button>
+  <ul id="habitList"></ul>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
