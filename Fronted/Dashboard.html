@@ -2,7 +2,7 @@
 <html lang="bg">
 <head>
   <meta charset="UTF-8">
-  <title>Dashboard</title>
+  <title>ЗдравенПът - Табло</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,30 +12,36 @@
   <button onclick="goHero()">Назад</button>
 </nav>
 
-<h1>Dashboard</h1>
+<main class="dashboard">
+  <section class="hero dashboard-hero">
+    <h1>Табло за здраве</h1>
+    <p>Следи хранене, тренировки и навици лесно и бързо.</p>
+  </section>
 
-<div class="stats">
-  <div class="card">
-    <h3>Калории</h3>
-    <p id="calories"></p>
-  </div>
+  <section class="stats stats-grid">
+    <div class="card">
+      <h3>Калории</h3>
+      <p id="calories"></p>
+    </div>
 
-  <div class="card">
-    <h3>Изгорени</h3>
-    <p id="burned"></p>
-  </div>
+    <div class="card">
+      <h3>Изгорени</h3>
+      <p id="burned"></p>
+    </div>
 
-  <div class="card">
-    <h3>Навици</h3>
-    <p id="habits"></p>
-  </div>
-</div>
+    <div class="card">
+      <h3>Навици</h3>
+      <p id="habits"></p>
+    </div>
+  </section>
 
-<!-- 🍎 FOOD -->
+  <!-- 🍎 FOOD -->
 <div class="card">
   <h3>Дневник на храната</h3>
-  <input id="foodInput" placeholder="храна">
-  <input id="calInput" placeholder="калории">
+  <div class="form-row">
+    <input id="foodInput" placeholder="Храна">
+    <input id="calInput" placeholder="Калории">
+  </div>
   <button onclick="addFood()">Добави</button>
   <ul id="foodList"></ul>
 </div>
@@ -43,8 +49,10 @@
 <!-- 🏃 EXERCISE -->
 <div class="card">
   <h3>Тренировки</h3>
-  <input id="exInput" placeholder="тренировка">
-  <input id="minInput" placeholder="минути">
+  <div class="form-row">
+    <input id="exInput" placeholder="Тренировка">
+    <input id="minInput" placeholder="Минути">
+  </div>
   <button onclick="addExercise()">Добави</button>
   <ul id="exList"></ul>
 </div>
@@ -52,10 +60,13 @@
 <!-- 💪 HABITS -->
 <div class="card">
   <h3>Навици</h3>
-  <input id="habitInput" placeholder="навик">
+  <div class="form-row">
+    <input id="habitInput" placeholder="Навик">
+  </div>
   <button onclick="addHabit()">Добави</button>
   <ul id="habitList"></ul>
 </div>
+</main>
 
 <script src="app.js"></script>
 </body>
