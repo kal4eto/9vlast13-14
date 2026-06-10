@@ -1,6 +1,8 @@
+from pathlib import Path
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.staticfiles import StaticFiles
 from core.database import Base, engine
 from core.config import get_settings
 from routes import (
@@ -11,7 +13,8 @@ from routes import (
     exercise_entries,
     habits,
     achievements_and_logs,
-    admin
+    admin,
+    billing
 )
 
 # Create database tables
@@ -61,16 +64,7 @@ app.include_router(exercise_entries.router)
 app.include_router(habits.router)
 app.include_router(achievements_and_logs.router)
 app.include_router(admin.router)
-
-
-# Root endpoint
-@app.get("/", tags=["Root"])
-def read_root():
-    return {
-        "message": "Welcome to Health Tracker API",
-        "docs": "/api/docs",
-        "version": "1.0.0"
-    }
+app.include_router(billing.router)
 
 
 # API v1 Info
@@ -90,6 +84,10 @@ def api_info():
             "activity_logs": "/activity-logs"
         }
     }
+
+
+FRONTEND_DIR = Path(__file__).parent / "Fronted"
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 
 
 if __name__ == "__main__":

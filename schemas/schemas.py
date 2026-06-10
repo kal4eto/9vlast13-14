@@ -28,6 +28,8 @@ class UserProfile(UserBase):
     id: int
     role: str
     is_active: bool
+    is_premium: bool = False
+    premium_until: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 
@@ -35,19 +37,22 @@ class UserProfile(UserBase):
         from_attributes = True
 
 
+class SubscribeRequest(BaseModel):
+    plan: str = Field("monthly", pattern="^(monthly|yearly)$")
+    cardholder: str
+    card_number: str
+
+
 class UserProfileAdmin(UserProfile):
-    """Extended profile for admin/staff viewing"""
     is_staff: bool
     is_admin: bool
 
 
 class UserRoleUpdate(BaseModel):
-    """For admin-only role updates"""
-    role: str = Field(..., regex="^(user|staff|admin)$")
+    role: str = Field(..., pattern="^(user|staff|admin)$")
 
 
 class UserStatusUpdate(BaseModel):
-    """For admin-only user status updates"""
     is_active: bool
 
 
@@ -116,7 +121,7 @@ class FoodEntryResponse(FoodEntryBase):
 class ExerciseEntryBase(BaseModel):
     exercise_name: str
     duration: int = Field(..., gt=0, description="Duration in minutes")
-    intensity: str = Field(..., regex="^(low|medium|high)$")
+    intensity: str = Field(..., pattern="^(low|medium|high)$")
     notes: Optional[str] = None
 
 
@@ -140,7 +145,7 @@ class ExerciseEntryResponse(ExerciseEntryBase):
 class HabitBase(BaseModel):
     habit_name: str
     description: Optional[str] = None
-    habit_type: str = Field(..., regex="^(bad_habit_to_quit|good_habit_to_build)$")
+    habit_type: str = Field(..., pattern="^(bad_habit_to_quit|good_habit_to_build)$")
     target_quit_date: Optional[datetime] = None
 
 
@@ -175,7 +180,7 @@ class ActivityLogBase(BaseModel):
 class ActivityLogResponse(ActivityLogBase):
     id: int
     user_id: int
-    metadata: Optional[str] = None
+    extra_data: Optional[str] = None
     created_at: datetime
 
     class Config:

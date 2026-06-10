@@ -3,8 +3,9 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 from core.database import get_db
 from core.security import get_current_user
-from models.models import ExerciseEntry, ActivityLog
+from models.models import ExerciseEntry, ActivityLog, User
 from schemas.schemas import ExerciseEntryCreate, ExerciseEntryResponse
+from routes.billing import premium_active, workouts_used_this_week, FREE_WORKOUT_LIMIT
 
 router = APIRouter(prefix="/exercise-entries", tags=["exercise-entries"])
 
@@ -15,7 +16,15 @@ def create_exercise_entry(
     current_user: dict = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    # Calculate approximate calories burned based on duration and intensity
+    user = db.query(User).filter(User.id == current_user["user_id"]).first()
+    if not premium_active(user):
+        used = workouts_used_this_week(current_user["user_id"], db)
+        if used >= FREE_WORKOUT_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Достигна безплатния лимит от 2 тренировки седмично. Стани Премиум за неограничени тренировки."
+            )
+
     intensity_multiplier = {
         "low": 3.0,
         "medium": 5.0,

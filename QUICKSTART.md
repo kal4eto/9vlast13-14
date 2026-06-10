@@ -1,30 +1,38 @@
 # Quick Start Guide
 
-## Get Started with Health Tracker API in 5 Minutes
+## Run the full app (website + backend) in 2 steps
 
-### Option 1: Local Development (Fastest)
+The backend now serves the web app itself, so the whole thing runs at one address.
+The backend uses SQLite by default, so there is nothing to install for the database.
+See `ИНСТАЛАЦИЯ.md` for the Bulgarian guide, including how to install it as an app.
+
+```bash
+# 1. Install Python dependencies
+pip install -r requirements.txt
+
+# 2. Start the backend (creates health_tracker.db automatically on first run)
+uvicorn main:app --reload
+```
+
+```text
+# 3. Open the app
+Go to http://localhost:8000 in your browser, then register an account.
+In Chrome you can also click "Install" in the address bar to install it as an app.
+```
+
+Your food, exercise and habit data is saved to the backend database.
+Keep the `uvicorn` window open while using the app.
+
+## Get Started with the API only (Swagger)
 
 ```bash
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Copy environment file
-cp .env.example .env
-
-# 3. Run the server
+# 2. Run the server
 uvicorn main:app --reload
 
-# 4. Visit API documentation
-# Open in browser: http://localhost:8000/api/docs
-```
-
-### Option 2: Docker Setup (Recommended)
-
-```bash
-# 1. Start all services
-docker-compose up
-
-# 2. Visit API documentation
+# 3. Visit API documentation
 # Open in browser: http://localhost:8000/api/docs
 ```
 
@@ -132,13 +140,14 @@ docker-compose logs -f api
 
 ## Troubleshooting
 
-### "Connection refused" to database
-- If not using Docker: Ensure PostgreSQL is running
-- If using Docker: Run `docker-compose up -d db` first
+### Database
+- By default the app uses SQLite (file `health_tracker.db`), so no database server is needed
+- To use PostgreSQL instead, set `DATABASE_URL` in a `.env` file and install the driver
+  (uncomment `psycopg2-binary` in `requirements.txt`)
 
 ### "Invalid token"
 - Make sure you're using the token from login (not registration)
-- Tokens expire after 30 minutes
+- Tokens expire after 60 minutes
 - Re-login to get a new token
 
 ### "Port 8000 already in use"

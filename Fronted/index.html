@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ЗдравенПът</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#2e9e6b" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+          },
+          colors: {
+            background: "oklch(0.985 0.01 130 / <alpha-value>)",
+            foreground: "oklch(0.22 0.04 160 / <alpha-value>)",
+            card: "oklch(1 0 0 / <alpha-value>)",
+            "card-foreground": "oklch(0.22 0.04 160 / <alpha-value>)",
+            primary: "oklch(0.58 0.14 155 / <alpha-value>)",
+            "primary-foreground": "oklch(0.99 0.01 130 / <alpha-value>)",
+            secondary: "oklch(0.94 0.04 130 / <alpha-value>)",
+            "secondary-foreground": "oklch(0.3 0.06 160 / <alpha-value>)",
+            muted: "oklch(0.95 0.02 130 / <alpha-value>)",
+            "muted-foreground": "oklch(0.5 0.03 160 / <alpha-value>)",
+            accent: "oklch(0.85 0.12 75 / <alpha-value>)",
+            "accent-foreground": "oklch(0.25 0.05 60 / <alpha-value>)",
+            border: "oklch(0.9 0.02 140 / <alpha-value>)",
+            ring: "oklch(0.58 0.14 155 / <alpha-value>)",
+            success: "oklch(0.65 0.16 155 / <alpha-value>)",
+            warning: "oklch(0.78 0.16 75 / <alpha-value>)",
+            danger: "oklch(0.62 0.2 25 / <alpha-value>)",
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(ellipse at top right, oklch(0.92 0.08 155 / 0.4), transparent 50%),
+        radial-gradient(ellipse at bottom left, oklch(0.9 0.1 75 / 0.3), transparent 50%),
+        oklch(0.985 0.01 130);
+      color: oklch(0.22 0.04 160);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      min-height: 100vh;
+    }
+    h1, h2, h3 { letter-spacing: -0.02em; }
+    *::-webkit-scrollbar { width: 10px; height: 10px; }
+    *::-webkit-scrollbar-thumb { background: oklch(0.85 0.04 150); border-radius: 999px; }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .animate-pop { animation: pop 0.18s ease-out; }
+    .animate-fade { animation: fade 0.2s ease-out; }
+    input, select, textarea { font-family: inherit; }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="data.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    const API = location.protocol.startsWith("http") ? location.origin : "http://localhost:8000";
+
+    function readToken() { return localStorage.getItem("ht_token") || ""; }
+
+    async function api(path, options) {
+      const opts = options || {};
+      let url = API + path;
+      if (opts.query) url += "?" + new URLSearchParams(opts.query).toString();
+      const headers = {};
+      const token = opts.token !== undefined ? opts.token : readToken();
+      if (token) headers["Authorization"] = "Bearer " + token;
+      if (opts.body) headers["Content-Type"] = "application/json";
+      const res = await fetch(url, {
+        method: opts.method || "GET",
+        headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+      });
+      if (res.status === 204) return null;
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        let msg = "Възникна грешка (" + res.status + ")";
+        if (data && data.detail) {
+          msg = typeof data.detail === "string" ? data.detail : "Невалидни данни";
+        }
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function Svg({ children, size }) {
+      return (
+        <svg width={size || 20} height={size || 20} viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {children}
+        </svg>
+      );
+    }
+    const IconPlus = (p) => <Svg {...p}><path d="M5 12h14" /><path d="M12 5v14" /></Svg>;
+    const IconX = (p) => <Svg {...p}><path d="M18 6 6 18" /><path d="M6 6l12 12" /></Svg>;
+    const IconTrash = (p) => <Svg {...p}><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></Svg>;
+    const IconBack = (p) => <Svg {...p}><path d="m12 19-7-7 7-7" /><path d="M19 12H5" /></Svg>;
+    const IconLogout = (p) => <Svg {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></Svg>;
+    const IconSend = (p) => <Svg {...p}><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></Svg>;
+    const IconLock = (p) => <Svg {...p}><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></Svg>;
+    const IconCheck = (p) => <Svg {...p}><path d="M20 6 9 17l-5-5" /></Svg>;
+
+    function toastHost() {
+      let host = document.getElementById("toast-host");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "toast-host";
+        host.style.cssText = "position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;";
+        document.body.appendChild(host);
+      }
+      return host;
+    }
+    function toast(message, kind) {
+      const el = document.createElement("div");
+      const bg = kind === "error" ? "oklch(0.62 0.2 25)" : "oklch(0.58 0.14 155)";
+      el.textContent = message;
+      el.style.cssText =
+        "background:" + bg + ";color:white;padding:12px 16px;border-radius:14px;" +
+        "box-shadow:0 10px 30px rgba(0,0,0,.18);font-weight:600;font-size:14px;max-width:320px;" +
+        "animation:pop .18s ease-out;";
+      toastHost().appendChild(el);
+      setTimeout(() => {
+        el.style.transition = "opacity .3s, transform .3s";
+        el.style.opacity = "0";
+        el.style.transform = "translateX(20px)";
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    function Field({ field, value, onChange }) {
+      const common =
+        "mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm " +
+        "outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30";
+      return (
+        <label className="block">
+          <span className="text-sm font-medium text-foreground">
+            {field.label}{field.required && <span className="text-danger"> *</span>}
+          </span>
+          {field.type === "select" ? (
+            <select className={common} value={value} onChange={(e) => onChange(e.target.value)}>
+              <option value="" disabled>Избери...</option>
+              {field.options.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          ) : field.type === "textarea" ? (
+            <textarea className={common} rows="2" placeholder={field.placeholder || ""}
+              value={value} onChange={(e) => onChange(e.target.value)} />
+          ) : (
+            <input className={common} type={field.type || "text"} placeholder={field.placeholder || ""}
+              min={field.min} step={field.step} value={value}
+              onChange={(e) => onChange(e.target.value)} />
+          )}
+        </label>
+      );
+    }
+
+    function Modal({ title, subtitle, fields, submitLabel, onSubmit, onClose }) {
+      const init = {};
+      fields.forEach((f) => { init[f.name] = f.default !== undefined ? f.default : ""; });
+      const [values, setValues] = useState(init);
+      const [busy, setBusy] = useState(false);
+
+      function update(name, v) { setValues((s) => ({ ...s, [name]: v })); }
+
+      async function submit(e) {
+        e.preventDefault();
+        for (const f of fields) {
+          if (f.required && (values[f.name] === "" || values[f.name] === null)) {
+            toast("Моля попълни: " + f.label, "error");
+            return;
+          }
+        }
+        setBusy(true);
+        try {
+          await onSubmit(values);
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-fade"
+          onMouseDown={onClose}>
+          <form onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}
+            className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl animate-pop">
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-xl font-bold">{title}</h3>
+                {subtitle && <p className="mt-0.5 text-sm text-muted-foreground">{subtitle}</p>}
+              </div>
+              <button type="button" onClick={onClose}
+                className="rounded-full p-1.5 text-muted-foreground transition hover:bg-secondary">
+                <IconX />
+              </button>
+            </div>
+            <div className="mt-5 grid gap-3.5">
+              {fields.map((f) => (
+                <Field key={f.name} field={f} value={values[f.name]}
+                  onChange={(v) => update(f.name, v)} />
+              ))}
+            </div>
+            <div className="mt-6 flex gap-2">
+              <button type="button" onClick={onClose}
+                className="flex-1 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-semibold transition hover:bg-secondary">
+                Отказ
+              </button>
+              <button type="submit" disabled={busy}
+                className="flex-1 rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:scale-[1.02] disabled:opacity-60">
+                {busy ? "Запис..." : submitLabel}
+              </button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    function StatCard({ label, value, emoji, progress, tone }) {
+      const bar = tone === "warning" ? "bg-warning" : tone === "danger" ? "bg-danger" : "bg-primary";
+      return (
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <span className="text-2xl">{emoji}</span>
+          </div>
+          <p className="mt-2 text-3xl font-bold">{value}</p>
+          {progress !== undefined && (
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary">
+              <div className={"h-full rounded-full transition-all " + bar}
+                style={{ width: Math.min(100, progress) + "%" }} />
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function ModuleCard({ emoji, title, onAdd, children }) {
+      return (
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary text-lg">{emoji}</div>
+              <h3 className="font-semibold">{title}</h3>
+            </div>
+            <button onClick={onAdd} aria-label="Добави"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground shadow transition hover:scale-110">
+              <IconPlus size={18} />
+            </button>
+          </div>
+          <div className="mt-4 space-y-2">{children}</div>
+        </div>
+      );
+    }
+
+    function EmptyHint({ text }) {
+      return <p className="rounded-xl bg-secondary/40 px-4 py-3 text-sm text-muted-foreground">{text}</p>;
+    }
+
+    function ListRow({ title, sub, onDelete }) {
+      return (
+        <div className="group flex items-center justify-between rounded-xl bg-secondary/60 px-4 py-3">
+          <div className="min-w-0">
+            <p className="truncate font-medium">{title}</p>
+            <p className="text-xs text-muted-foreground">{sub}</p>
+          </div>
+          {onDelete && (
+            <button onClick={onDelete} title="Изтрий"
+              className="ml-2 rounded-full p-1.5 text-muted-foreground transition hover:bg-danger/10 hover:text-danger">
+              <IconTrash size={16} />
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    function AuthScreen({ onAuthed }) {
+      const [mode, setMode] = useState("login");
+      const [form, setForm] = useState({
+        username: "", password: "", email: "", full_name: "", age: "", weight: "", height: "",
+      });
+      const [busy, setBusy] = useState(false);
+
+      function up(k, v) { setForm((s) => ({ ...s, [k]: v })); }
+
+      async function finishLogin(username, password) {
+        const tok = await api("/auth/login", { method: "POST", query: { username, password }, token: "" });
+        localStorage.setItem("ht_token", tok.access_token);
+        const me = await api("/auth/me", { token: tok.access_token });
+        onAuthed(tok.access_token, me);
+      }
+
+      async function submit(e) {
+        e.preventDefault();
+        setBusy(true);
+        try {
+          if (mode === "register") {
+            const body = {
+              email: form.email,
+              username: form.username,
+              password: form.password,
+              full_name: form.full_name || null,
+              age: form.age ? Number(form.age) : null,
+              weight: form.weight ? Number(form.weight) : null,
+              height: form.height ? Number(form.height) : null,
+            };
+            await api("/auth/register", { method: "POST", body, token: "" });
+            toast("Профилът е създаден!");
+          }
+          await finishLogin(form.username, form.password);
+        } catch (err) {
+          toast(err.message, "error");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      const inputCls =
+        "mt-1 w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30";
+
+      return (
+        <div className="mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-6 py-12 lg:grid-cols-2">
+          <div className="hidden flex-col lg:flex">
+            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-secondary px-4 py-1.5 text-sm font-medium text-secondary-foreground">
+              ✨ Личен здравен съветник
+            </div>
+            <h1 className="mt-6 text-5xl font-bold leading-tight">
+              Твоят път към <span className="text-primary">по-здравословен</span> живот
+            </h1>
+            <p className="mt-5 max-w-md text-lg text-muted-foreground">
+              Следи хранене, спорт и навици на едно място. Получавай персонализирани препоръки и награди за всеки успех.
+            </p>
+            <div className="mt-10 grid grid-cols-3 gap-4">
+              {[["🍎", "Хранене"], ["🏃", "Спорт"], ["💪", "Навици"]].map(([e, t]) => (
+                <div key={t} className="rounded-3xl border border-border bg-card p-5 text-center shadow-sm">
+                  <div className="text-3xl">{e}</div>
+                  <p className="mt-2 text-sm font-semibold">{t}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-md rounded-3xl border border-border bg-card p-8 shadow-xl">
+            <h2 className="text-2xl font-bold">{mode === "login" ? "Вход" : "Регистрация"}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {mode === "login" ? "Влез в своя профил, за да продължиш." : "Създай профил за по-малко от минута."}
+            </p>
+            <form className="mt-6 grid gap-3.5" onSubmit={submit}>
+              {mode === "register" && (
+                <label className="block">
+                  <span className="text-sm font-medium">Имейл</span>
+                  <input className={inputCls} type="email" required value={form.email}
+                    onChange={(e) => up("email", e.target.value)} placeholder="ime@primer.com" />
+                </label>
+              )}
+              <label className="block">
+                <span className="text-sm font-medium">Потребителско име</span>
+                <input className={inputCls} required value={form.username}
+                  onChange={(e) => up("username", e.target.value)} placeholder="ivan" />
+              </label>
+              {mode === "register" && (
+                <>
+                  <label className="block">
+                    <span className="text-sm font-medium">Пълно име</span>
+                    <input className={inputCls} value={form.full_name}
+                      onChange={(e) => up("full_name", e.target.value)} placeholder="Иван Иванов" />
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="block">
+                      <span className="text-sm font-medium">Възраст</span>
+                      <input className={inputCls} type="number" min="1" value={form.age}
+                        onChange={(e) => up("age", e.target.value)} />
+                    </label>
+                    <label className="block">
+                      <span className="text-sm font-medium">Тегло кг</span>
+                      <input className={inputCls} type="number" min="1" step="0.1" value={form.weight}
+                        onChange={(e) => up("weight", e.target.value)} />
+                    </label>
+                    <label className="block">
+                      <span className="text-sm font-medium">Ръст см</span>
+                      <input className={inputCls} type="number" min="1" step="0.1" value={form.height}
+                        onChange={(e) => up("height", e.target.value)} />
+                    </label>
+                  </div>
+                </>
+              )}
+              <label className="block">
+                <span className="text-sm font-medium">Парола</span>
+                <input className={inputCls} type="password" required value={form.password}
+                  onChange={(e) => up("password", e.target.value)} placeholder="••••••••" />
+              </label>
+              <button type="submit" disabled={busy}
+                className="mt-2 rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:scale-[1.02] disabled:opacity-60">
+                {busy ? "Моля изчакай..." : mode === "login" ? "Влез" : "Създай профил"}
+              </button>
+            </form>
+            <p className="mt-5 text-center text-sm text-muted-foreground">
+              {mode === "login" ? "Нямаш профил? " : "Вече имаш профил? "}
+              <button onClick={() => setMode(mode === "login" ? "register" : "login")}
+                className="font-semibold text-primary hover:underline">
+                {mode === "login" ? "Регистрирай се" : "Влез"}
+              </button>
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    function Dashboard({ data, reload, openModal, premium, goPremium }) {
+      const goal = 2000;
+      const caloriesIn = data.foods.reduce((s, f) => s + (f.calories || 0), 0);
+      const burned = data.exercises.reduce((s, e) => s + (e.calories_burned || 0), 0);
+      const net = Math.round(caloriesIn - burned);
+      const streak = data.habits.reduce((s, h) => s + (h.streak_days || 0), 0);
+
+      function addFood(v) {
+        return api("/food-entries/", {
+          method: "POST",
+          body: {
+            food_name: v.food_name,
+            calories: Number(v.calories),
+            protein: v.protein ? Number(v.protein) : null,
+            carbs: v.carbs ? Number(v.carbs) : null,
+            fat: v.fat ? Number(v.fat) : null,
+            quantity: v.quantity ? Number(v.quantity) : null,
+            unit: v.unit || null,
+          },
+        }).then(() => { toast("Храната е добавена!"); reload(); });
+      }
+      function addExercise(v) {
+        return api("/exercise-entries/", {
+          method: "POST",
+          body: {
+            exercise_name: v.exercise_name,
+            duration: Number(v.duration),
+            intensity: v.intensity,
+            notes: v.notes || null,
+          },
+        }).then(() => { toast("Тренировката е добавена!"); reload(); })
+          .catch((err) => {
+            if (String(err.message).includes("лимит")) { toast(err.message, "error"); goPremium(); }
+            else throw err;
+          });
+      }
+      function addHabit(v) {
+        return api("/habits/", {
+          method: "POST",
+          body: {
+            habit_name: v.habit_name,
+            habit_type: v.habit_type,
+            description: v.description || null,
+            target_quit_date: v.target_quit_date ? new Date(v.target_quit_date).toISOString() : null,
+          },
+        }).then(() => { toast("Навикът е добавен!"); reload(); });
+      }
+
+      function del(path) {
+        return api(path, { method: "DELETE" }).then(() => { toast("Изтрито."); reload(); });
+      }
+      function incStreak(id) {
+        return api("/habits/" + id + "/increment-streak", { method: "POST" })
+          .then(() => { toast("Още един ден! 🔥"); reload(); });
+      }
+
+      const foodForm = () => openModal({
+        title: "Добави храна", subtitle: "Въведи или избери стойностите.",
+        submitLabel: "Добави", onSubmit: addFood,
+        fields: [
+          { name: "food_name", label: "Храна", required: true, placeholder: "напр. Овесена каша" },
+          { name: "calories", label: "Калории (kcal)", type: "number", min: "0", required: true },
+          { name: "protein", label: "Протеин (g)", type: "number", min: "0", step: "0.1" },
+          { name: "carbs", label: "Въглехидрати (g)", type: "number", min: "0", step: "0.1" },
+          { name: "fat", label: "Мазнини (g)", type: "number", min: "0", step: "0.1" },
+          { name: "quantity", label: "Количество", type: "number", min: "0", step: "0.1" },
+          { name: "unit", label: "Мерна единица", type: "select", default: "порция",
+            options: [
+              { value: "порция", label: "порция" }, { value: "g", label: "грам" },
+              { value: "ml", label: "мл" }, { value: "бр", label: "брой" },
+            ] },
+        ],
+      });
+
+      const exForm = () => openModal({
+        title: "Добави тренировка", subtitle: "Изгорените калории се изчисляват автоматично.",
+        submitLabel: "Добави", onSubmit: addExercise,
+        fields: [
+          { name: "exercise_name", label: "Упражнение", required: true, placeholder: "напр. Бягане" },
+          { name: "duration", label: "Времетраене (мин)", type: "number", min: "1", required: true },
+          { name: "intensity", label: "Интензивност", type: "select", required: true, default: "medium",
+            options: [
+              { value: "low", label: "Ниска" }, { value: "medium", label: "Средна" }, { value: "high", label: "Висока" },
+            ] },
+          { name: "notes", label: "Бележка", type: "textarea" },
+        ],
+      });
+
+      const habitForm = () => openModal({
+        title: "Добави навик", subtitle: "Изгради добър или откажи лош навик.",
+        submitLabel: "Добави", onSubmit: addHabit,
+        fields: [
+          { name: "habit_name", label: "Навик", required: true, placeholder: "напр. Без захар" },
+          { name: "habit_type", label: "Тип", type: "select", required: true, default: "good_habit_to_build",
+            options: [
+              { value: "good_habit_to_build", label: "Добър навик за изграждане" },
+              { value: "bad_habit_to_quit", label: "Лош навик за отказване" },
+            ] },
+          { name: "description", label: "Описание", type: "textarea" },
+          { name: "target_quit_date", label: "Целева дата", type: "date" },
+        ],
+      });
+
+      return (
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-4">
+            <StatCard label="Приети калории" value={Math.round(caloriesIn) + " / " + goal} emoji="🔥"
+              progress={(caloriesIn / goal) * 100} tone={caloriesIn > goal ? "warning" : "primary"} />
+            <StatCard label="Изгорени" value={Math.round(burned) + " kcal"} emoji="🏃" />
+            <StatCard label="Нетни калории" value={net + " kcal"} emoji="⚖️" tone={net > goal ? "danger" : "primary"} />
+            <StatCard label="Дни без/със навик" value={streak + " дни"} emoji="🏆" />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-3">
+            <ModuleCard emoji="🍎" title="Дневник на храната" onAdd={foodForm}>
+              {data.foods.length === 0 && <EmptyHint text="Още няма добавена храна." />}
+              {data.foods.map((f) => (
+                <ListRow key={f.id} title={f.food_name}
+                  sub={Math.round(f.calories) + " kcal" + (f.quantity ? " · " + f.quantity + " " + (f.unit || "") : "")}
+                  onDelete={() => del("/food-entries/" + f.id)} />
+              ))}
+            </ModuleCard>
+
+            <ModuleCard emoji="🏋️" title="Тренировки" onAdd={exForm}>
+              {data.exercises.length === 0 && <EmptyHint text="Още няма добавени тренировки." />}
+              {data.exercises.map((e) => (
+                <ListRow key={e.id} title={e.exercise_name}
+                  sub={e.duration + " мин · " + Math.round(e.calories_burned || 0) + " kcal"}
+                  onDelete={() => del("/exercise-entries/" + e.id)} />
+              ))}
+            </ModuleCard>
+
+            <ModuleCard emoji="💪" title="Навици" onAdd={habitForm}>
+              {data.habits.length === 0 && <EmptyHint text="Още няма проследявани навици." />}
+              {data.habits.map((h) => (
+                <div key={h.id} className="flex items-center justify-between rounded-xl bg-secondary/60 px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">
+                      {h.habit_type === "bad_habit_to_quit" ? "🚭 " : "🌱 "}{h.habit_name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{h.streak_days} дни</p>
+                  </div>
+                  <div className="ml-2 flex items-center gap-1">
+                    <button onClick={() => incStreak(h.id)}
+                      className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition hover:scale-105">
+                      +1 ден
+                    </button>
+                    <button onClick={() => del("/habits/" + h.id)} title="Изтрий"
+                      className="rounded-full p-1.5 text-muted-foreground transition hover:bg-danger/10 hover:text-danger">
+                      <IconTrash size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </ModuleCard>
+          </div>
+
+          {premium ? (
+            <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+              <div className="flex items-center gap-2">
+                <span className="text-lg">📈</span>
+                <h3 className="font-semibold">Разширена статистика</h3>
+                <span className="rounded-full bg-accent/30 px-2 py-0.5 text-xs font-bold text-accent-foreground">Премиум</span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+                {[
+                  ["Общо минути спорт", data.exercises.reduce((s, e) => s + (e.duration || 0), 0) + " мин"],
+                  ["Ср. калории / хранене", (data.foods.length ? Math.round(caloriesIn / data.foods.length) : 0) + " kcal"],
+                  ["Най-добра серия", Math.max(0, ...data.habits.map((h) => h.streak_days || 0)) + " дни"],
+                  ["Записани тренировки", data.exercises.length],
+                ].map(([l, v]) => (
+                  <div key={l} className="rounded-2xl bg-secondary/60 p-4">
+                    <p className="text-xs text-muted-foreground">{l}</p>
+                    <p className="mt-1 text-xl font-bold">{v}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <LockedPanel title="Разширена статистика" onUpgrade={goPremium}
+              text="Виж средни стойности, серии и тенденции с Премиум." />
+          )}
+
+          <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">📜</span>
+              <h3 className="font-semibold">Последна активност</h3>
+            </div>
+            <div className="mt-4 space-y-2">
+              {data.activity.length === 0 && <EmptyHint text="Тук ще се появяват действията ти." />}
+              {data.activity.slice(0, 6).map((a) => (
+                <div key={a.id} className="flex items-center gap-3 rounded-xl bg-secondary/40 px-4 py-2.5 text-sm">
+                  <span>{a.activity_type.includes("food") ? "🍎" : a.activity_type.includes("exercise") ? "🏃" : a.activity_type.includes("habit") ? "💪" : "🎯"}</span>
+                  <span className="text-muted-foreground">{a.description}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function Workouts({ openModal, reload, premium, billing, goPremium }) {
+      const parts = Object.keys(WORKOUTS);
+      const [part, setPart] = useState(parts[0]);
+      const current = WORKOUTS[part];
+      const remaining = billing ? billing.workouts_remaining : null;
+
+      function logExercise(ex) {
+        openModal({
+          title: "Запиши тренировка", subtitle: ex.name,
+          submitLabel: "Запиши", onSubmit: (v) =>
+            api("/exercise-entries/", {
+              method: "POST",
+              body: { exercise_name: ex.name, duration: Number(v.duration), intensity: v.intensity, notes: ex.reps + " · " + ex.equipment },
+            }).then(() => { toast("Записано в дневника!"); reload(); })
+              .catch((err) => {
+                if (String(err.message).includes("лимит")) { toast(err.message, "error"); goPremium(); }
+                else throw err;
+              }),
+          fields: [
+            { name: "duration", label: "Времетраене (мин)", type: "number", min: "1", required: true, default: "20" },
+            { name: "intensity", label: "Интензивност", type: "select", required: true, default: "medium",
+              options: [{ value: "low", label: "Ниска" }, { value: "medium", label: "Средна" }, { value: "high", label: "Висока" }] },
+          ],
+        });
+      }
+
+      return (
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-lg">🏋️</span>
+              <h3 className="text-lg font-semibold">Тренировки по части на тялото</h3>
+            </div>
+            {premium ? (
+              <span className="rounded-full bg-accent/30 px-3 py-1 text-xs font-bold text-accent-foreground">✨ Неограничени тренировки</span>
+            ) : (
+              <button onClick={goPremium}
+                className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold transition hover:bg-secondary/70">
+                Безплатни тренировки: {remaining !== null ? remaining : "—"} / {billing ? billing.free_workout_limit : 2} тази седмица
+              </button>
+            )}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {parts.map((key) => (
+              <button key={key} onClick={() => setPart(key)}
+                className={"inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition " +
+                  (part === key ? "bg-primary text-primary-foreground shadow" : "bg-secondary text-foreground hover:bg-secondary/70")}>
+                <span>{WORKOUTS[key].emoji}</span>{WORKOUTS[key].label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            {current.exercises.map((ex, i) => (
+              <div key={i} className="rounded-2xl bg-secondary/60 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold">{ex.name}</p>
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{current.label}</span>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">Уред: {ex.equipment} · Серии: {ex.reps}</p>
+                <button onClick={() => logExercise(ex)}
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 text-xs font-semibold text-primary shadow-sm transition hover:bg-primary hover:text-primary-foreground">
+                  <IconPlus size={14} /> Запиши в дневника
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function WeeklyPlanner({ userId }) {
+      const storeKey = "ht_week_" + userId;
+      const [plan, setPlan] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(storeKey)) || {}; } catch (e) { return {}; }
+      });
+
+      function setDay(i, tid) {
+        const next = { ...plan, [i]: tid };
+        setPlan(next);
+        localStorage.setItem(storeKey, JSON.stringify(next));
+      }
+
+      function templateById(id) { return TEMPLATES.find((t) => t.id === id); }
+
+      return (
+        <div className="space-y-5">
+          <div>
+            <h2 className="text-2xl font-bold">Седмичен план</h2>
+            <p className="text-sm text-muted-foreground">Постави готов тренировъчен лист във всеки ден от седмицата.</p>
+          </div>
+          <div className="relative space-y-3 border-l-2 border-border pl-6">
+            {DAYS.map((day, i) => {
+              const tpl = templateById(plan[i]);
+              return (
+                <div key={i} className="relative">
+                  <span className="absolute -left-[1.95rem] top-4 h-3 w-3 rounded-full border-2 border-card bg-primary" />
+                  <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold">{day}</h3>
+                      <select value={plan[i] || ""} onChange={(e) => setDay(i, e.target.value)}
+                        className="rounded-xl border border-border bg-background px-3 py-1.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/30">
+                        <option value="">— избери лист —</option>
+                        {TEMPLATES.map((t) => (
+                          <option key={t.id} value={t.id}>{t.emoji} {t.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {tpl && tpl.exercises.length > 0 && (
+                      <div className="mt-3">
+                        <p className="text-sm font-medium text-primary">{tpl.emoji} {tpl.name} — {tpl.desc}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {tpl.exercises.map((ex, k) => (
+                            <span key={k} className="rounded-full bg-secondary/60 px-3 py-1 text-xs">{ex.name} · {ex.reps}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {tpl && tpl.exercises.length === 0 && (
+                      <p className="mt-2 text-sm text-muted-foreground">😴 Ден за почивка и възстановяване.</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function Foods({ premium, goPremium, reload }) {
+      const [sort, setSort] = useState("kcal");
+      const [dayPlan, setDayPlan] = useState(null);
+      const sorted = [...FOODS].sort((a, b) => (sort === "kcal" ? a.kcal - b.kcal : a.price - b.price));
+
+      function addFood(food) {
+        return api("/food-entries/", {
+          method: "POST",
+          body: { food_name: food.name, calories: food.kcal, protein: food.protein, unit: "порция", quantity: 1 },
+        }).then(() => { toast(food.name + " добавена!"); reload(); });
+      }
+
+      function makeDay() {
+        const pool = [...FOODS];
+        const chosen = [];
+        let kcal = 0;
+        while (kcal < 1900 && pool.length) {
+          const i = Math.floor(Math.random() * pool.length);
+          const f = pool.splice(i, 1)[0];
+          chosen.push(f);
+          kcal += f.kcal;
+        }
+        setDayPlan(chosen);
+      }
+
+      function addAll() {
+        Promise.all(dayPlan.map((f) =>
+          api("/food-entries/", { method: "POST", body: { food_name: f.name, calories: f.kcal, protein: f.protein, unit: "порция", quantity: 1 } })
+        )).then(() => { toast("Целият ден е добавен в дневника!"); reload(); });
+      }
+
+      const totalK = dayPlan ? dayPlan.reduce((s, f) => s + f.kcal, 0) : 0;
+      const totalP = dayPlan ? dayPlan.reduce((s, f) => s + f.price, 0) : 0;
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-bold">Каталог с храни</h2>
+              <p className="text-sm text-muted-foreground">Сравни калории и цени, добави с един клик.</p>
+            </div>
+            <div className="flex gap-2">
+              {[["kcal", "Калории"], ["price", "Цена"]].map(([k, l]) => (
+                <button key={k} onClick={() => setSort(k)}
+                  className={"rounded-full px-3 py-1.5 text-xs font-semibold transition " +
+                    (sort === k ? "bg-primary text-primary-foreground" : "bg-secondary")}>
+                  Сортирай: {l}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {premium ? (
+            <div className="rounded-3xl border border-primary/30 bg-primary/5 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 font-semibold"><span>🗓️</span> Планирай деня <span className="rounded-full bg-accent/30 px-2 py-0.5 text-xs font-bold text-accent-foreground">Премиум</span></h3>
+                <button onClick={makeDay}
+                  className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow transition hover:scale-[1.02]">
+                  Състави ден
+                </button>
+              </div>
+              {dayPlan && (
+                <div className="mt-4">
+                  <div className="flex flex-wrap gap-2">
+                    {dayPlan.map((f, i) => (
+                      <span key={i} className="rounded-full bg-card px-3 py-1 text-xs shadow-sm">{f.emoji} {f.name} · {f.kcal} kcal</span>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold">Общо: {totalK} kcal · €{totalP.toFixed(2)}</p>
+                    <button onClick={addAll}
+                      className="rounded-full bg-success px-4 py-2 text-sm font-semibold text-primary-foreground shadow transition hover:scale-[1.02]">
+                      Добави всичко в дневника
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <LockedPanel title="Планирай деня е Премиум" onUpgrade={goPremium}
+              text="С Премиум приложението автоматично съставя цял ден храна към твоята цел — с общо калории и обща цена." />
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {sorted.map((f, i) => (
+              <div key={i} className="flex items-center justify-between rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <span className="text-2xl">{f.emoji}</span>
+                  <div>
+                    <p className="font-medium">{f.name}</p>
+                    <p className="text-xs text-muted-foreground">{f.kcal} kcal · {f.protein}g протеин · €{f.price.toFixed(2)}</p>
+                  </div>
+                </div>
+                <button onClick={() => addFood(f)} title="Добави в дневника"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow transition hover:scale-110">
+                  <IconPlus size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    const PREMIUM_PLANS = ["loss", "muscle"];
+
+    function Plans({ premium, goPremium }) {
+      const [key, setKey] = useState(premium ? "loss" : "maintain");
+      const p = PLANS[key];
+      const locked = !premium && PREMIUM_PLANS.includes(key);
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-2">
+            {Object.entries(PLANS).map(([k, v]) => {
+              const isLocked = !premium && PREMIUM_PLANS.includes(k);
+              return (
+                <button key={k} onClick={() => setKey(k)}
+                  className={"inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition " +
+                    (key === k ? "bg-primary text-primary-foreground shadow" : "bg-secondary text-foreground hover:bg-secondary/70")}>
+                  <span>{v.emoji}</span>{v.title}
+                  {isLocked && <IconLock size={14} />}
+                </button>
+              );
+            })}
+          </div>
+          {locked ? (
+            <LockedPanel title={"Планът „" + p.title + "“ е Премиум"} onUpgrade={goPremium}
+              text="Безплатно получаваш плана за поддръжка. Отключи всички планове за хранене и тренировки с Премиум." />
+          ) : (
+            <>
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                  <h3 className="flex items-center gap-2 font-semibold"><span>🥗</span> Примерно меню за деня</h3>
+                  <ul className="mt-4 space-y-2">
+                    {p.meals.map((m, i) => (
+                      <li key={i} className="rounded-xl bg-secondary/60 px-4 py-3 text-sm">{m}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                  <h3 className="flex items-center gap-2 font-semibold"><span>🏃</span> Тренировъчен план</h3>
+                  <ul className="mt-4 space-y-2">
+                    {p.workout.map((m, i) => (
+                      <li key={i} className="rounded-xl bg-secondary/60 px-4 py-3 text-sm">{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div className="rounded-3xl border border-primary/30 bg-primary/5 p-5 text-sm">
+                <span className="font-semibold text-primary">Съвет:</span> {p.tip}
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    function QuitHabits({ data, reload, openModal }) {
+      const bad = data.habits.filter((h) => h.habit_type === "bad_habit_to_quit");
+
+      function inc(id) {
+        return api("/habits/" + id + "/increment-streak", { method: "POST" })
+          .then(() => { toast("Браво! Още един чист ден 🎉"); reload(); });
+      }
+      function del(id) {
+        return api("/habits/" + id, { method: "DELETE" }).then(() => { toast("Изтрито."); reload(); });
+      }
+      function addBad() {
+        openModal({
+          title: "Откажи лош навик", subtitle: "Постави си цел и проследявай чистите дни.",
+          submitLabel: "Добави", onSubmit: (v) =>
+            api("/habits/", {
+              method: "POST",
+              body: {
+                habit_name: v.habit_name, habit_type: "bad_habit_to_quit",
+                description: v.description || null,
+                target_quit_date: v.target_quit_date ? new Date(v.target_quit_date).toISOString() : null,
+              },
+            }).then(() => { toast("Успех по пътя! 💪"); reload(); }),
+          fields: [
+            { name: "habit_name", label: "Навик за отказване", required: true, placeholder: "напр. Без цигари" },
+            { name: "description", label: "Защо го отказваш?", type: "textarea" },
+            { name: "target_quit_date", label: "Целева дата", type: "date" },
+          ],
+        });
+      }
+
+      return (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold">Отказване от навици</h2>
+              <p className="text-sm text-muted-foreground">Всеки чист ден е победа.</p>
+            </div>
+            <button onClick={addBad}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:scale-[1.02]">
+              <IconPlus size={18} /> Нов навик
+            </button>
+          </div>
+          {bad.length === 0 && (
+            <div className="rounded-3xl border border-border bg-card p-10 text-center shadow-sm">
+              <div className="text-4xl">🚭</div>
+              <p className="mt-3 font-medium">Нямаш проследявани лоши навици.</p>
+              <p className="text-sm text-muted-foreground">Добави един и започни да броиш чистите дни.</p>
+            </div>
+          )}
+          <div className="grid gap-4 md:grid-cols-2">
+            {bad.map((h) => {
+              const milestone = 30;
+              const pct = Math.min(100, (h.streak_days / milestone) * 100);
+              return (
+                <div key={h.id} className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="text-lg font-semibold">🚭 {h.habit_name}</h3>
+                      {h.description && <p className="mt-0.5 text-sm text-muted-foreground">{h.description}</p>}
+                    </div>
+                    <button onClick={() => del(h.id)} title="Изтрий"
+                      className="rounded-full p-1.5 text-muted-foreground transition hover:bg-danger/10 hover:text-danger">
+                      <IconTrash size={16} />
+                    </button>
+                  </div>
+                  <p className="mt-4 text-4xl font-bold text-primary">{h.streak_days}<span className="text-base font-medium text-muted-foreground"> чисти дни</span></p>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
+                    <div className="h-full rounded-full bg-success transition-all" style={{ width: pct + "%" }} />
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">Цел: {milestone} дни</p>
+                  <button onClick={() => inc(h.id)}
+                    className="mt-4 w-full rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow transition hover:scale-[1.02]">
+                    +1 чист ден
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function buildAdvice(question, data) {
+      const goal = 2000;
+      const caloriesIn = data.foods.reduce((s, f) => s + (f.calories || 0), 0);
+      const burned = data.exercises.reduce((s, e) => s + (e.calories_burned || 0), 0);
+      const net = Math.round(caloriesIn - burned);
+      const minutes = data.exercises.reduce((s, e) => s + (e.duration || 0), 0);
+      const bad = data.habits.filter((h) => h.habit_type === "bad_habit_to_quit");
+      const q = (question || "").toLowerCase();
+
+      if (q.includes("ям") || q.includes("хран") || q.includes("калор")) {
+        if (caloriesIn === 0) return "Още не си въвел храна днес. Започни с балансирана закуска — например овесена каша с плод и малко ядки.";
+        if (caloriesIn > goal) return "Приел си " + Math.round(caloriesIn) + " kcal, което е над целта от " + goal + " kcal. За остатъка от деня избирай по-леки храни — салати, зеленчуци и постни протеини.";
+        return "Приел си " + Math.round(caloriesIn) + " от " + goal + " kcal. Имаш още място — добави протеин (пиле, риба, яйца) и зеленчуци, за да се чувстваш сит.";
+      }
+      if (q.includes("трен") || q.includes("спорт") || q.includes("движ")) {
+        if (minutes === 0) return "Днес още няма тренировка. Дори 20–30 мин бързо ходене или тренировка с ластици ще ти дадат енергия. Виж раздел „Тренировки“ за идеи.";
+        return "Чудесно — вече имаш " + minutes + " мин активност и " + Math.round(burned) + " kcal изгорени. За баланс добави и малко разтягане.";
+      }
+      if (q.includes("навик") || q.includes("отказ") || q.includes("цигар")) {
+        if (bad.length === 0) return "Нямаш проследявани лоши навици. Ако искаш да откажеш нещо, добави го в раздел „Отказване“ и брой чистите дни.";
+        const best = bad.reduce((a, b) => (b.streak_days > a.streak_days ? b : a), bad[0]);
+        return "Най-добрата ти серия е „" + best.habit_name + "“ с " + best.streak_days + " чисти дни. Продължавай — всеки ден прави следващия по-лесен!";
+      }
+      if (q.includes("здрав") || q.includes("общо") || q.includes("съвет")) {
+        return "Днешен преглед: " + Math.round(caloriesIn) + " kcal приети, " + Math.round(burned) + " изгорени (нето " + net + "). " +
+          (minutes > 0 ? "Имаш активност — браво! " : "Опитай да добавиш малко движение. ") +
+          "Пий вода редовно и спи поне 8 часа.";
+      }
+      return "Мога да помогна с храненето, тренировките и навиците. Опитай някой от бутоните отдолу или напиши въпрос с думи като „храна“, „тренировка“ или „навик“.";
+    }
+
+    function Assistant({ data, premium, goPremium }) {
+      const [messages, setMessages] = useState([
+        { role: "bot", text: "Здравей! Аз съм твоят здравен съветник. Питай ме за храненето, тренировките или навиците си. 🌿" },
+      ]);
+      const [input, setInput] = useState("");
+      const endRef = useRef(null);
+
+      useEffect(() => { if (endRef.current) endRef.current.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+      if (!premium) {
+        return (
+          <div className="mx-auto max-w-2xl">
+            <LockedPanel title="AI Здравен съветник е Премиум" onUpgrade={goPremium}
+              text="Получавай персонализирани съвети за храненето, тренировките и навиците си, изградени от твоите данни. Достъпно с Премиум." />
+          </div>
+        );
+      }
+
+      function ask(text) {
+        const question = (text !== undefined ? text : input).trim();
+        if (!question) return;
+        const answer = buildAdvice(question, data);
+        setMessages((m) => [...m, { role: "user", text: question }, { role: "bot", text: answer }]);
+        setInput("");
+      }
+
+      const quick = ["Какво да ям днес?", "Как да тренирам?", "Съвет за навиците", "Общ съвет за здравето"];
+
+      return (
+        <div className="mx-auto max-w-2xl">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary text-xl">🤖</div>
+            <div>
+              <h2 className="text-xl font-bold">AI Здравен съветник</h2>
+              <p className="text-sm text-muted-foreground">Съветите се изграждат от твоите данни.</p>
+            </div>
+          </div>
+
+          <div className="mt-5 flex h-[26rem] flex-col rounded-3xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex-1 space-y-3 overflow-y-auto pr-1">
+              {messages.map((m, i) => (
+                <div key={i} className={"flex " + (m.role === "user" ? "justify-end" : "justify-start")}>
+                  <div className={"max-w-[80%] rounded-2xl px-4 py-2.5 text-sm " +
+                    (m.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+              <div ref={endRef} />
+            </div>
+            <div className="mt-3 flex gap-2">
+              <input value={input} onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") ask(); }}
+                placeholder="Напиши въпрос..."
+                className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+              <button onClick={() => ask()}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow transition hover:scale-105">
+                <IconSend size={18} />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {quick.map((q) => (
+              <button key={q} onClick={() => ask(q)}
+                className="rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition hover:bg-secondary">
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function LockedPanel({ title, text, onUpgrade }) {
+      return (
+        <div className="flex flex-col items-center rounded-3xl border border-dashed border-primary/40 bg-primary/5 p-10 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <IconLock size={26} />
+          </div>
+          <h3 className="mt-4 text-lg font-bold">{title}</h3>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p>
+          <button onClick={onUpgrade}
+            className="mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:scale-[1.02]">
+            ✨ Стани Премиум
+          </button>
+        </div>
+      );
+    }
+
+    function Pricing({ premium, premiumUntil, openModal, reloadAll }) {
+      const [plan, setPlan] = useState("monthly");
+      const prices = { monthly: "€4.99 / месец", yearly: "€39.99 / година" };
+
+      function checkout() {
+        openModal({
+          title: "Плащане", subtitle: "Демо плащане — не се таксува реална карта.",
+          submitLabel: "Плати и активирай",
+          onSubmit: (v) =>
+            api("/billing/subscribe", {
+              method: "POST",
+              body: { plan, cardholder: v.cardholder, card_number: v.card_number },
+            }).then(() => { toast("Премиум е активиран! ✨"); return reloadAll(); }),
+          fields: [
+            { name: "cardholder", label: "Име на картата", required: true, placeholder: "IVAN IVANOV" },
+            { name: "card_number", label: "Номер на карта", required: true, default: "4242 4242 4242 4242" },
+            { name: "expiry", label: "Валидност", placeholder: "12/28", default: "12/28" },
+            { name: "cvc", label: "CVC", placeholder: "123", default: "123" },
+          ],
+        });
+      }
+
+      function cancel() {
+        api("/billing/cancel", { method: "POST" }).then(() => { toast("Абонаментът е отказан."); reloadAll(); });
+      }
+
+      const freeFeatures = [
+        ["Дневник на храната", true], ["Проследяване на навици", true],
+        ["2 тренировки седмично", true], ["Основен план", true],
+        ["Неограничени тренировки", false], ["Всички планове", false],
+        ["AI съветник", false], ["Разширена статистика", false],
+      ];
+      const premiumFeatures = freeFeatures.map(([t]) => [t, true]);
+
+      return (
+        <div className="mx-auto max-w-4xl space-y-6">
+          <div className="text-center">
+            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-4 py-1.5 text-sm font-medium">✨ Премиум</div>
+            <h2 className="mt-3 text-3xl font-bold">Отключи пълния потенциал</h2>
+            <p className="mt-2 text-muted-foreground">Безплатно завинаги основните неща. Премиум за сериозните цели.</p>
+          </div>
+
+          {premium && (
+            <div className="rounded-3xl border border-success/40 bg-success/10 p-5 text-center">
+              <p className="font-semibold text-success-foreground">✨ Премиум е активен</p>
+              {premiumUntil && <p className="mt-1 text-sm text-muted-foreground">До {new Date(premiumUntil).toLocaleDateString("bg-BG")}</p>}
+              <button onClick={cancel}
+                className="mt-3 rounded-full border border-border bg-card px-5 py-2 text-sm font-semibold transition hover:bg-secondary">
+                Откажи абонамента
+              </button>
+            </div>
+          )}
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="rounded-3xl border border-border bg-card p-6 shadow-sm">
+              <h3 className="text-lg font-bold">Безплатен</h3>
+              <p className="mt-1 text-2xl font-bold">€0</p>
+              <ul className="mt-5 space-y-2.5 text-sm">
+                {freeFeatures.map(([t, on]) => (
+                  <li key={t} className={"flex items-center gap-2 " + (on ? "" : "text-muted-foreground line-through")}>
+                    <span className={on ? "text-success" : "text-muted-foreground"}>{on ? <IconCheck size={16} /> : <IconLock size={16} />}</span>{t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="relative rounded-3xl border-2 border-primary bg-card p-6 shadow-lg">
+              <div className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">Препоръчан</div>
+              <h3 className="text-lg font-bold">Премиум</h3>
+              <div className="mt-2 flex gap-2">
+                {["monthly", "yearly"].map((p) => (
+                  <button key={p} onClick={() => setPlan(p)}
+                    className={"rounded-full px-3 py-1 text-xs font-semibold transition " +
+                      (plan === p ? "bg-primary text-primary-foreground" : "bg-secondary")}>
+                    {p === "monthly" ? "Месечен" : "Годишен"}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-2xl font-bold">{prices[plan]}</p>
+              <ul className="mt-5 space-y-2.5 text-sm">
+                {premiumFeatures.map(([t]) => (
+                  <li key={t} className="flex items-center gap-2"><span className="text-success"><IconCheck size={16} /></span>{t}</li>
+                ))}
+              </ul>
+              <button onClick={checkout} disabled={premium}
+                className="mt-6 w-full rounded-full bg-primary px-6 py-3 font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition hover:scale-[1.02] disabled:opacity-60">
+                {premium ? "Вече си Премиум" : "✨ Стани Премиум"}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [token, setToken] = useState(readToken());
+      const [user, setUser] = useState(null);
+      const [ready, setReady] = useState(false);
+      const [view, setView] = useState("dashboard");
+      const [modal, setModal] = useState(null);
+      const emptyData = { foods: [], exercises: [], habits: [], goals: [], achievements: [], activity: [], billing: { is_premium: false, free_workout_limit: 2, workouts_used_this_week: 0, workouts_remaining: 2 } };
+      const [data, setData] = useState(emptyData);
+
+      async function loadData() {
+        try {
+          const [foods, exercises, habits, goals, achievements, activity, billing] = await Promise.all([
+            api("/food-entries/", { query: { limit: 100 } }),
+            api("/exercise-entries/", { query: { limit: 100 } }),
+            api("/habits/", { query: { limit: 100 } }),
+            api("/health-goals/", { query: { limit: 100 } }),
+            api("/achievements/", { query: { limit: 100 } }),
+            api("/activity-logs/", { query: { limit: 20 } }),
+            api("/billing/status"),
+          ]);
+          setData({ foods, exercises, habits, goals, achievements, activity, billing });
+        } catch (err) {
+          if (String(err.message).includes("credentials") || String(err.message).includes("401")) {
+            logout();
+          } else {
+            toast(err.message, "error");
+          }
+        }
+      }
+
+      useEffect(() => {
+        let active = true;
+        async function init() {
+          if (!token) { setReady(true); return; }
+          try {
+            const me = await api("/auth/me", { token });
+            if (!active) return;
+            setUser(me);
+            await loadData();
+          } catch (err) {
+            logout();
+          } finally {
+            if (active) setReady(true);
+          }
+        }
+        init();
+        return () => { active = false; };
+      }, []);
+
+      function onAuthed(tok, me) {
+        setToken(tok);
+        setUser(me);
+        setView("dashboard");
+        loadData();
+        toast("Добре дошъл, " + (me.full_name || me.username) + "!");
+      }
+
+      async function reloadAll() {
+        try { const me = await api("/auth/me"); setUser(me); } catch (e) {}
+        await loadData();
+      }
+
+      function logout() {
+        localStorage.removeItem("ht_token");
+        setToken("");
+        setUser(null);
+        setData(emptyData);
+      }
+
+      function openModal(config) { setModal(config); }
+      function closeModal() { setModal(null); }
+      function goPremium() { setView("premium"); }
+      const premium = !!(data.billing && data.billing.is_premium);
+
+      async function handleSubmit(values) {
+        try {
+          await modal.onSubmit(values);
+          closeModal();
+        } catch (err) {
+          toast(err.message, "error");
+        }
+      }
+
+      if (!ready) {
+        return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Зареждане...</div>;
+      }
+      if (!token || !user) {
+        return <AuthScreen onAuthed={onAuthed} />;
+      }
+
+      const nav = [
+        ["dashboard", "Табло", "📊"], ["workouts", "Тренировки", "🏋️"],
+        ["week", "Седмица", "🗓️"], ["foods", "Храни", "🥗"],
+        ["plans", "Планове", "📋"], ["quit", "Отказване", "🚭"],
+        ["assistant", "AI Съветник", "🤖"], ["premium", "Премиум", "✨"],
+      ];
+
+      return (
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+          <header className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-card/70 px-5 py-3 shadow-sm backdrop-blur">
+            <div className="flex items-center gap-2">
+              <span className="text-2xl">🌿</span>
+              <span className="text-lg font-bold">Здравен Тракер</span>
+            </div>
+            <nav className="order-3 flex w-full flex-wrap gap-1.5 sm:order-2 sm:w-auto">
+              {nav.map(([key, label, emoji]) => (
+                <button key={key} onClick={() => setView(key)}
+                  className={"inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition " +
+                    (view === key ? "bg-primary text-primary-foreground shadow" : "hover:bg-secondary")}>
+                  <span>{emoji}</span><span className="hidden sm:inline">{label}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="order-2 flex items-center gap-3 sm:order-3">
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">Здравей,</p>
+                <p className="flex items-center justify-end gap-1.5 text-sm font-semibold">
+                  {user.full_name || user.username}
+                  {premium && <span className="rounded-full bg-accent/30 px-2 py-0.5 text-xs font-bold text-accent-foreground">✨ Премиум</span>}
+                </p>
+              </div>
+              <button onClick={logout} title="Изход"
+                className="rounded-full border border-border p-2 text-muted-foreground transition hover:bg-danger/10 hover:text-danger">
+                <IconLogout size={18} />
+              </button>
+            </div>
+          </header>
+
+          <main className="mt-6">
+            {view === "dashboard" && <Dashboard data={data} reload={loadData} openModal={openModal} premium={premium} goPremium={goPremium} />}
+            {view === "workouts" && <Workouts openModal={openModal} reload={loadData} premium={premium} billing={data.billing} goPremium={goPremium} />}
+            {view === "week" && <WeeklyPlanner userId={user.id} />}
+            {view === "foods" && <Foods premium={premium} goPremium={goPremium} reload={loadData} />}
+            {view === "plans" && <Plans premium={premium} goPremium={goPremium} />}
+            {view === "quit" && <QuitHabits data={data} reload={loadData} openModal={openModal} />}
+            {view === "assistant" && <Assistant data={data} premium={premium} goPremium={goPremium} />}
+            {view === "premium" && <Pricing premium={premium} premiumUntil={user.premium_until} openModal={openModal} reloadAll={reloadAll} />}
+          </main>
+
+          {modal && (
+            <Modal title={modal.title} subtitle={modal.subtitle} fields={modal.fields}
+              submitLabel={modal.submitLabel} onClose={closeModal} onSubmit={handleSubmit} />
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

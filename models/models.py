@@ -20,12 +20,14 @@ class User(Base):
     hashed_password = Column(String)
     full_name = Column(String, nullable=True)
     age = Column(Integer, nullable=True)
-    weight = Column(Float, nullable=True)  # in kg
-    height = Column(Float, nullable=True)  # in cm
-    role = Column(String, default=UserRole.USER.value)  # user, staff, admin
+    weight = Column(Float, nullable=True)
+    height = Column(Float, nullable=True)
+    role = Column(String, default=UserRole.USER.value)
     is_active = Column(Boolean, default=True)
-    is_staff = Column(Boolean, default=False)  # Legacy field, use role instead
-    is_admin = Column(Boolean, default=False)   # Legacy field, use role instead
+    is_staff = Column(Boolean, default=False)
+    is_admin = Column(Boolean, default=False)
+    is_premium = Column(Boolean, default=False)
+    premium_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -56,7 +58,7 @@ class HealthGoal(Base):
     description = Column(Text, nullable=True)
     target_value = Column(Float, nullable=True)
     current_value = Column(Float, default=0)
-    unit = Column(String, nullable=True)  # kg, miles, days, etc.
+    unit = Column(String, nullable=True)
     start_date = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     target_date = Column(DateTime, nullable=True)
     is_completed = Column(Boolean, default=False)
@@ -73,12 +75,12 @@ class FoodEntry(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     food_name = Column(String)
     calories = Column(Float)
-    protein = Column(Float, nullable=True)  # in grams
-    carbs = Column(Float, nullable=True)    # in grams
-    fat = Column(Float, nullable=True)      # in grams
+    protein = Column(Float, nullable=True)
+    carbs = Column(Float, nullable=True)
+    fat = Column(Float, nullable=True)
     quantity = Column(Float, nullable=True)
-    unit = Column(String, nullable=True)  # g, ml, serving, etc.
-    usda_fdc_id = Column(String, nullable=True)  # ID from USDA FoodData Central
+    unit = Column(String, nullable=True)
+    usda_fdc_id = Column(String, nullable=True)
     entry_date = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
@@ -91,11 +93,11 @@ class ExerciseEntry(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     exercise_name = Column(String)
-    duration = Column(Integer)  # in minutes
-    intensity = Column(String)  # low, medium, high
+    duration = Column(Integer)
+    intensity = Column(String)
     calories_burned = Column(Float, nullable=True)
     notes = Column(Text, nullable=True)
-    wger_exercise_id = Column(String, nullable=True)  # ID from Wger API
+    wger_exercise_id = Column(String, nullable=True)
     entry_date = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
@@ -109,7 +111,7 @@ class Habit(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     habit_name = Column(String)
     description = Column(Text, nullable=True)
-    habit_type = Column(String)  # bad_habit_to_quit, good_habit_to_build
+    habit_type = Column(String)
     start_date = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     target_quit_date = Column(DateTime, nullable=True)
     streak_days = Column(Integer, default=0)
@@ -125,9 +127,9 @@ class ActivityLog(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    activity_type = Column(String)  # food_entry, exercise, habit_update, goal_progress
+    activity_type = Column(String)
     description = Column(Text)
-    metadata = Column(String, nullable=True)  # JSON data
+    extra_data = Column("metadata", String, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="activity_logs")
@@ -140,7 +142,7 @@ class Achievement(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     title = Column(String)
     description = Column(Text, nullable=True)
-    badge_icon = Column(String, nullable=True)  # URL or emoji
+    badge_icon = Column(String, nullable=True)
     points = Column(Integer, default=10)
     unlocked_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
